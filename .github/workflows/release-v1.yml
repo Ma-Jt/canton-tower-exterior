@@ -1,0 +1,42 @@
+name: Publish v1.0.0
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-v1.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    if: github.repository == 'Ma-Jt/canton-tower-exterior' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify the finished file and publish the first stable release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view v1.0.0 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo 'v1.0.0 already exists. Leaving it intact.'
+            exit 0
+          fi
+          gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GITHUB_REPOSITORY/contents/%E5%B9%BF%E5%B7%9E%E5%A1%94_CantonTower.blend?ref=$GITHUB_SHA" > 'Canton-Tower.blend'
+          echo 'e0561aaf9361f966bdf1b2004e02317b341c7f377cd5f791229df052fb0afc2e  Canton-Tower.blend' | sha256sum --check
+          cat > notes.md <<'NOTES'
+          **[Canton-Tower.blend](https://github.com/Ma-Jt/canton-tower-exterior/releases/download/v1.0.0/Canton-Tower.blend)**（12.2 MiB）
+          
+          用 Blender 打开，建议使用 5.3 或更新版本。无需解压。
+          
+          五个机位记录同一座塔的日夜轮廓、塔顶平台和腰部格构。
+          
+          [图文介绍](https://github.com/Ma-Jt/canton-tower-exterior#readme)
+          
+          <details><summary>SHA-256</summary>
+          
+          `e0561aaf9361f966bdf1b2004e02317b341c7f377cd5f791229df052fb0afc2e`
+          
+          </details>
+          NOTES
+          gh release create v1.0.0 'Canton-Tower.blend' --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title '广州塔 · Blender 基础外观版 · v1.0.0' --notes-file notes.md
